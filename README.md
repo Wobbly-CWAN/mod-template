@@ -9,7 +9,7 @@ Starting point for a Wobbly Life mod (BepInEx 5) that depends on [ModdingToolkit
 3. In `Plugin.cs`, fix the namespace. `[BepInPlugin]`, `[BepInDependency("cwan.moddingtoolkit")]` and `[TestedGameVersions]` must sit on the concrete class that derives `ToolkitMod`, not on a base class.
 4. In `.github/workflows/build.yml`, set `project:` and `mod-id:` to your names. `mod-id` must equal the assembly name.
 5. In the `.netkan`, set `identifier`, `name`, `abstract`, the `$kref` (your GitHub owner and repo), the license, and `find` (your mod-id).
-6. Update `LICENSE`/the license choice for your own code (see below).
+6. Put your own name in `LICENSE`, or swap in any license you like (see below). Keep the `.netkan` `license` field in step with it.
 
 ## Build
 
@@ -50,4 +50,6 @@ Open a pull request to [Wobbly-CWAN/CWAN-NetKAN](https://github.com/Wobbly-CWAN/
 
 ## License
 
-The template is LGPL-3.0 (`LICENSE`, with `COPYING` for the GPL-3.0 text it builds on). If you start a mod from it, you may relicense your own mod code under any license you like and replace these files.
+The template is [0BSD](LICENSE): do whatever you want with it, no attribution needed. Your mod can use any license. If you change it, update the `license` field in your `.netkan` too (CKAN accepts SPDX-style names such as `MIT`, `0BSD`, `LGPL-3.0`, `GPL-3.0`).
+
+ModdingToolkit itself is LGPL-3.0. Referencing it from a mod with a different license is fine, because mods link to the toolkit's DLL rather than copying its code.
