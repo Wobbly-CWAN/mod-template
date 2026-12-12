@@ -5,7 +5,7 @@
     "abstract": "One line about what your mod does.",
     "$kref": "#/ckan/github/YOUR-GITHUB-NAME/YOUR-REPO",
     "license": "0BSD",
-    "ksp_version": "any",
+    "game_version": "any",
     "resources": {
         "homepage": "https://github.com/YOUR-GITHUB-NAME/YOUR-REPO"
     },
