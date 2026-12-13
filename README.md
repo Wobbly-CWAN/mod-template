@@ -40,6 +40,16 @@ Install BepInEx 5 and ModdingToolkit (through CWAN, or by hand), copy `ExampleMo
 
 Push a tag like `v0.1.0`. The workflow in `.github/workflows/build.yml` calls the org build, takes the version from the tag, and publishes a GitHub release with `ExampleMod-0.1.0.zip` (containing `ExampleMod/ExampleMod.dll`). Plain pushes and PRs only build.
 
+## Icon and screenshots
+
+CWAN shows an icon next to your mod in its list, and up to 5 screenshots in the mod's details.
+
+- Put `icon.png` (square, at least 128 px) and a `screenshots/` folder in this repo's root. Screenshots can be PNG, JPEG, WebP or BMP; CWAN uses the first 5 by file name, so name them `01-...`, `02-...`. Neither goes into the release zip.
+- Take screenshots at 16:9, for example with the game in a 1920×1080 window. Show what the mod does, in daylight, and leave out debug text and Steam or player names.
+- Convert them before committing, so the repo stays small and carries no photo metadata: `python3 scripts/media.py prepare <your-images> <out>` from a clone of [CWAN-NetKAN](https://github.com/Wobbly-CWAN/CWAN-NetKAN) (it needs Pillow: `pip install -r scripts/requirements.txt`).
+- Repos in the Wobbly-CWAN org are read automatically. For a repo anywhere else, add `media/<YourModId>/` to your CWAN-NetKAN pull request: either the images themselves, or a `links.yml` with their raw URLs (see CWAN-NetKAN's README).
+- Only add images you're allowed to share. CWAN keeps converted copies in [Wobbly-CWAN/CWAN-media](https://github.com/Wobbly-CWAN/CWAN-media).
+
 ## Submit to CWAN
 
 Open a pull request to [Wobbly-CWAN/CWAN-NetKAN](https://github.com/Wobbly-CWAN/CWAN-NetKAN) that adds your `.netkan` under `NetKAN/`. The bot then picks up your releases automatically.
