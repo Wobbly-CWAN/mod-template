@@ -1,44 +1,60 @@
 # Wobbly Life mod template
 
-Starting point for a Wobbly Life mod (BepInEx 5) that depends on [ModdingToolkit](https://github.com/Wobbly-CWAN/ModdingToolkit) and installs through CWAN. Click **Use this template** on GitHub to get your own copy.
+Starting point for a Wobbly Life mod that depends on [ModdingToolkit](https://github.com/Wobbly-CWAN/ModdingToolkit) and installs through CWAN. One project builds both editions of the game: Steam (BepInEx 5, Mono) and PC Game Pass (BepInEx 6, IL2CPP). Click **Use this template** on GitHub to get your own copy.
 
 ## Rename it
 
 1. Rename the folder `ExampleMod/`, the `ExampleMod.csproj` file and the `ExampleMod.netkan` file to your mod's name.
-2. In the csproj, set `AssemblyName`, `RootNamespace`, `Product` and `BepInExPluginGuid` (use something like `yourname.yourmod`). The DLL file name must equal the assembly name, or BepInEx will not load the mod.
-3. In `Plugin.cs`, fix the namespace. `[BepInPlugin]`, `[BepInDependency("cwan.moddingtoolkit", "0.4.5")]` and `[TestedGameVersions]` must sit on the concrete class that derives `ToolkitMod`, not on a base class.
+2. In the csproj, set `AssemblyName` and `BepInExPluginGuid` (use something like `yourname.yourmod`). The DLL file name must equal the assembly name, or BepInEx will not load the mod. The namespace follows the project name unless you set `RootNamespace`.
+3. In `Plugin.cs`, fix the namespace. `[BepInPlugin]`, `[BepInDependency(ModdingToolkitPlugin.PluginGuid, MyPluginInfo.TOOLKIT_MIN)]` and `[TestedGameVersions]` must sit on the concrete class that derives `ToolkitMod`, not on a base class.
 4. In `.github/workflows/build.yml`, set `project:` and `mod-id:` to your names. `mod-id` must equal the assembly name.
-5. In the `.netkan`, set `identifier`, `name`, `abstract`, the `$kref` (your GitHub owner and repo), the license, and `find` (your mod-id). The toolkit `min_version` must equal the version in `[BepInDependency]`: CWAN installs by the netkan, BepInEx refuses to load by the plugin, and the org build warns when they differ.
+5. In the `.netkan`, set `identifier`, `name`, `abstract`, the `$kref` (your GitHub owner and repo), the license, and `find` (your mod-id). The toolkit `min_version` must equal `<ToolkitVersion>` in the csproj: CWAN installs by the netkan, BepInEx refuses to load by the plugin, and the release build (`CwanPack`) fails when they differ. Write one netkan: the catalog makes the Game Pass entry (`<mod-id>-IL2CPP`) from it.
 6. Put your own name in `LICENSE`, or swap in any license you like (see below). Keep the `.netkan` `license` field in step with it.
 
 ## Build
 
-Needs the .NET SDK (8 or newer works; the project targets net472 through reference assemblies, so Windows and Linux both build it).
+Needs the .NET SDK (8 or newer). The project uses [WobblyCWAN.Sdk](https://github.com/Wobbly-CWAN/WobblyCWAN.Sdk), named on the csproj's first line with its version; NuGet fetches it on the first build. Windows and Linux both build it.
 
 ```
 dotnet build ExampleMod/ExampleMod.csproj -c Release
 ```
 
-The output is `ExampleMod/bin/Release/net472/ExampleMod.dll`. No game files are needed: the toolkit package brings BepInEx and the Unity modules, and you can patch game code by name with `AccessTools` (see the comment in `Plugin.cs`).
+That builds both editions:
+
+- `ExampleMod/bin/Release/net472/ExampleMod.dll` for Steam;
+- `ExampleMod/bin/Release/net6.0/ExampleMod.dll` for PC Game Pass, where the `IL2CPP` symbol is defined.
+
+No game files are needed: the SDK brings BepInEx and Unity for each edition, and you can patch game code by name (see `Plugin.cs`). Code that uses only the toolkit compiles for both editions unchanged. To build only the Steam edition, add `<Editions>Steam</Editions>` to the csproj.
+
+`<ToolkitVersion>` is the oldest toolkit the mod needs. It sets the toolkit package the mod builds against, `MyPluginInfo.TOOLKIT_MIN` for `[BepInDependency]`, and the `min_version` the release build expects in the netkan. Raise it only when you use something newer.
 
 ### Compile against the game's types
 
-Pick one, both are described in `ExampleMod.csproj`:
+Name the game assemblies you need, on both editions:
 
-- `WobblyLife.GameLibs` NuGet package: flip the two `Condition="false"` blocks to `true`.
-- A local install, publicized at build time:
-  ```
-  dotnet build ExampleMod/ExampleMod.csproj -c Release -p:WobblyLifeDir="C:\Program Files (x86)\Steam\steamapps\common\Wobbly Life"
-  ```
-  Add `-p:DeployToGame=true` to also copy the build into `BepInEx/plugins/ExampleMod/` of that install. It never deploys unless you pass it.
+```xml
+<ItemGroup>
+  <GameReference Include="Game;HawkNetworking" />
+</ItemGroup>
+```
+
+Steam builds compile against the `WobblyLife.GameLibs` package, Game Pass builds against `WobblyLife.Interop`. Private game members compile and run on Steam (the build adds `IgnoresAccessChecksTo`). To use a local install instead of the packages, pass `-p:WobblyLifeDir="<Steam install>"` or `-p:GamePassDir="<Game Pass install with BepInEx>"`.
+
+### Copy a build into the game
+
+```
+dotnet build ExampleMod/ExampleMod.csproj -c Release -t:Deploy -p:Edition=Steam -p:GameDir="<install>"
+```
+
+It builds that edition and copies it into `<install>/BepInEx/plugins/ExampleMod/`. Use `-p:Edition=GamePass` for a Game Pass install.
 
 ## Test in game
 
-Install BepInEx 5 and ModdingToolkit (through CWAN, or by hand), copy `ExampleMod.dll` into `BepInEx/plugins/ExampleMod/`, start the game and read `BepInEx/LogOutput.log`. The toolkit prints a banner listing the game version and every ToolkitMod it found.
+Install BepInEx and ModdingToolkit (through CWAN, or by hand), deploy the mod (above), start the game and read `BepInEx/LogOutput.log`. The toolkit prints a banner listing the game version and every ToolkitMod it found.
 
 ## Self-test (optional)
 
-`ExampleModSelfTest/` is a small in-game test: the game starts by itself, loads a save slot, checks that ExampleMod loaded, its patch ran and its greeting reached the feed, then quits. It is never released. The release workflow builds and zips only `ExampleMod.csproj`.
+`ExampleModSelfTest/` is a small in-game test: the game starts by itself, loads a save slot, checks that ExampleMod loaded, its patch ran and its greeting reached the feed, then quits. It is never released: the release workflow packs only `ExampleMod.csproj`. It builds for Steam only until the test kit has a Game Pass build.
 
 Delete the folder if you don't want it. Its plugin GUID (`yourname.examplemod`) is written out in `SelfTest.cs`, so change it there when you rename your mod, and the same for the `InternalsVisibleTo` line in `Plugin.cs`.
 
@@ -49,26 +65,24 @@ It runs on Linux through the toolkit's runner. You need a clone of [ModdingToolk
    dotnet build ModdingToolkit/src/ModdingToolkit.Testing -c Release
    ```
    That writes `ModdingToolkit/src/ModdingToolkit.Testing/bin/Release/net472/ModdingToolkit.Testing.dll`, where the runner looks for it.
-2. Build the mod without `WobblyLifeDir`. A build against the real game files can't be tested (the runner refuses it):
+2. Build the test. It builds the mod too:
    ```
-   dotnet build ExampleMod/ExampleMod.csproj -c Release
+   dotnet build ExampleModSelfTest/ExampleModSelfTest.csproj -c Release -p:KitDll=<path to that ModdingToolkit.Testing.dll>
    ```
-3. Build the test against a game copy:
-   ```
-   dotnet build ExampleModSelfTest/ExampleModSelfTest.csproj -c Release -p:WobblyLifeDir=<game copy> -p:KitDll=<path to that ModdingToolkit.Testing.dll>
-   ```
-4. Run it. This starts the game:
+3. Run it. This starts the game:
    ```
    PLUGINS="ExampleMod=$PWD/ExampleMod/bin/Release/net472/ExampleMod.dll" \
      ModdingToolkit/tools/selftest/run.sh yourname.examplemodselftest \
      $PWD/ExampleModSelfTest/bin/Release/net472/ExampleModSelfTest.dll
    ```
 
-The runner prints the `PASS` and `FAIL` lines and exits 0 only when the log has `RESULT PASS`. Add `TK=<ModdingToolkit.dll>` if the copy's own toolkit is older than 0.4.5. The log of each run is kept under `$WORK/selftest-runs/`.
+The runner prints the `PASS` and `FAIL` lines and exits 0 only when the log has `RESULT PASS`. Add `TK=<ModdingToolkit.dll>` if the copy's own toolkit is older than the mod's `ToolkitVersion`. The log of each run is kept under `$WORK/selftest-runs/`.
 
 ## Release
 
-Push a tag like `v0.1.0`. The workflow in `.github/workflows/build.yml` calls the org build, takes the version from the tag, and publishes a GitHub release with `ExampleMod-0.1.0.zip` (containing `ExampleMod/ExampleMod.dll`). Plain pushes and PRs only build.
+Push a tag like `v0.1.0`. The workflow in `.github/workflows/build.yml` calls the org build, takes the version from the tag, and publishes a GitHub release with `ExampleMod-0.1.0.zip` (Steam) and `ExampleMod-IL2CPP-0.1.0.zip` (Game Pass), each containing `ExampleMod/ExampleMod.dll`. Plain pushes and PRs only build.
+
+The zips come from `dotnet build ExampleMod/ExampleMod.csproj -c Release -t:CwanPack`, which you can also run locally (they land in `ExampleMod/bin/cwan/`). It first checks that the netkan's toolkit `min_version` equals `<ToolkitVersion>`.
 
 ## Icon and screenshots
 
@@ -86,7 +100,7 @@ Open a pull request to [Wobbly-CWAN/CWAN-NetKAN](https://github.com/Wobbly-CWAN/
 
 ## This repo's own CI
 
-`template-ci.yml` only runs in the template repository. It builds the sample against the toolkit's current `main` and asserts that no GameLibs package gets restored. Generated repos only get `build.yml`.
+`template-ci.yml` only runs in the template repository. It builds the sample against the toolkit's current `main` for both editions, runs `CwanPack`, and asserts that no GameLibs package gets restored. Generated repos only get `build.yml`.
 
 ## License
 

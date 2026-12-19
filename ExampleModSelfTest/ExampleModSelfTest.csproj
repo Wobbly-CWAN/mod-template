@@ -1,35 +1,22 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <!-- In-game test for ExampleMod. Never released: the release workflow builds and zips only ExampleMod.csproj.
-       Build it with -p:WobblyLifeDir=<a game copy> -p:KitDll=<ModdingToolkit.Testing.dll> (see README.md). -->
+<Project Sdk="WobblyCWAN.Sdk/0.1.0">
+  <!-- In-game test for ExampleMod. Never released: CwanPack runs only on ExampleMod.csproj.
+       Build it with -p:KitDll=<ModdingToolkit.Testing.dll> (see README.md). Steam only until the test kit has a Game Pass build. -->
   <PropertyGroup>
-    <TargetFramework>net472</TargetFramework>
-    <LangVersion>latest</LangVersion>
     <AssemblyName>ExampleModSelfTest</AssemblyName>
-    <RootNamespace>ExampleModSelfTest</RootNamespace>
-    <Product>ExampleModSelfTest</Product>
     <Version>0.0.1</Version>
     <BepInExPluginGuid>yourname.examplemodselftest</BepInExPluginGuid>
-    <!-- The Managed folder of the game copy to compile against (read only). -->
-    <GameManaged Condition="Exists('$(WobblyLifeDir)/Wobbly Life_Data/Managed')">$(WobblyLifeDir)/Wobbly Life_Data/Managed</GameManaged>
-    <GameManaged Condition="'$(GameManaged)' == ''">$(WobblyLifeDir)/Wobbly Life_EOS_Data/Managed</GameManaged>
+    <ToolkitVersion>0.5.0</ToolkitVersion>
+    <Editions>Steam</Editions>
   </PropertyGroup>
 
-  <Target Name="NeedInputs" BeforeTargets="ResolveAssemblyReferences">
-    <Error Condition="'$(WobblyLifeDir)' == ''" Text="Pass -p:WobblyLifeDir=&lt;a game copy&gt;." />
+  <Target Name="NeedKit" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="'$(KitDll)' == ''" Text="Pass -p:KitDll=&lt;path to ModdingToolkit.Testing.dll&gt;. The kit is not on nuget.org yet: build it from ModdingToolkit/src/ModdingToolkit.Testing." />
   </Target>
 
   <ItemGroup>
-    <PackageReference Include="WobblyCWAN.ModdingToolkit" Version="0.4.*" />
-    <PackageReference Include="BepInEx.PluginInfoProps" Version="2.1.0" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" ExcludeAssets="runtime" />
     <Reference Include="ModdingToolkit.Testing" HintPath="$(KitDll)" Private="false" />
-    <!-- The mod under test, built first without WobblyLifeDir (a build with it carries IgnoresAccessChecksTo, which the runner refuses). -->
-    <Reference Include="ExampleMod" HintPath="../ExampleMod/bin/Release/net472/ExampleMod.dll" Private="false" />
+    <ProjectReference Include="../ExampleMod/ExampleMod.csproj" Private="false" />
     <!-- The test base class uses the game's types in its signatures, so the compiler needs these. -->
-    <Reference Include="Game" HintPath="$(GameManaged)/Game.dll" Private="false" Publicize="true" />
-    <Reference Include="Utils" HintPath="$(GameManaged)/Utils.dll" Private="false" Publicize="true" />
-    <Reference Include="HawkNetworking" HintPath="$(GameManaged)/HawkNetworking.dll" Private="false" Publicize="true" />
+    <GameReference Include="Game;Utils;HawkNetworking" />
   </ItemGroup>
 </Project>

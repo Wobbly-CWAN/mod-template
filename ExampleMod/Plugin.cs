@@ -12,9 +12,9 @@ using UnityEngine;
 namespace ExampleMod
 {
     // The attributes go on the concrete class (BepInEx does not read them from a base class).
-    // Keep the version here equal to min_version in ExampleMod.netkan.
+    // TOOLKIT_MIN comes from <ToolkitVersion> in the csproj, written the way each edition's BepInEx reads a minimum.
     [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
-    [BepInDependency("cwan.moddingtoolkit", "0.4.5")]
+    [BepInDependency(ModdingToolkitPlugin.PluginGuid, MyPluginInfo.TOOLKIT_MIN)]
     [TestedGameVersions("1.2.0.0")] // one to four parts; a warning is logged when the game differs
     public class Plugin : ToolkitMod
     {

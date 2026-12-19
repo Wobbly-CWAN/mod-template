@@ -31,9 +31,12 @@ jobs:
       - name: Restore and build sample against the local feed
         run: |
           # Same sources and mapping as NuGet.Config, plus the local feed for the toolkit package.
-          sed "s|<clear />|<clear /><add key=\"local\" value=\"$RUNNER_TEMP/feed\" />|; s|<packageSourceMapping>|<packageSourceMapping><packageSource key=\"local\"><package pattern=\"WobblyCWAN.*\" /></packageSource>|" NuGet.Config > "$RUNNER_TEMP/ci-nuget.config"
+          sed "s|<clear />|<clear /><add key=\"local\" value=\"$RUNNER_TEMP/feed\" />|; s|<packageSourceMapping>|<packageSourceMapping><packageSource key=\"local\"><package pattern=\"WobblyCWAN.ModdingToolkit\" /></packageSource>|" NuGet.Config > "$RUNNER_TEMP/ci-nuget.config"
           dotnet restore ExampleMod/ExampleMod.csproj --configfile "$RUNNER_TEMP/ci-nuget.config"
+          # Both editions, then both release zips with the netkan's min_version checked against ToolkitVersion.
           dotnet build ExampleMod/ExampleMod.csproj -c Release --no-restore -warnaserror
+          dotnet build ExampleMod/ExampleMod.csproj -c Release --no-restore -warnaserror -t:CwanPack -p:CwanPackDir="$RUNNER_TEMP/zips"
+          ls "$RUNNER_TEMP/zips"
       - name: Assert no GameLibs were restored
         run: |
           if grep -qi 'wobblylife.gamelibs' ExampleMod/obj/project.assets.json; then
