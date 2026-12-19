@@ -1,6 +1,5 @@
 using System.Collections;
 using BepInEx;
-using BepInEx.Bootstrap;
 using ExampleMod;
 using ModdingToolkit;
 using ModdingToolkit.Testing;
@@ -16,7 +15,7 @@ namespace ExampleModSelfTest
     {
         protected override IEnumerator WorldChecks()
         {
-            bool loaded = Chainloader.PluginInfos.ContainsKey("yourname.examplemod");
+            bool loaded = PluginLoaded("yourname.examplemod");
             Check("ExampleMod is loaded", loaded);
             if (!loaded) yield break;
 

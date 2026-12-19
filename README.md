@@ -26,6 +26,8 @@ That builds both editions:
 
 No game files are needed: the SDK brings BepInEx and Unity for each edition, and you can patch game code by name (see `Plugin.cs`). Code that uses only the toolkit compiles for both editions unchanged. To build only the Steam edition, add `<Editions>Steam</Editions>` to the csproj.
 
+Some code compiles for Game Pass and then fails there: a game field looked up by name, a patch on an RPC handler, a cast to a game interface. The SDK's analyzer flags those as warnings `CWAN001` to `CWAN006` on both builds, each naming the fix; the [SDK's README](https://github.com/Wobbly-CWAN/WobblyCWAN.Sdk#analyzer) explains them.
+
 `<ToolkitVersion>` is the oldest toolkit the mod needs. It sets the toolkit package the mod builds against, `MyPluginInfo.TOOLKIT_MIN` for `[BepInDependency]`, and the `min_version` the release build expects in the netkan. Raise it only when you use something newer.
 
 ### Compile against the game's types
@@ -54,7 +56,7 @@ Install BepInEx and ModdingToolkit (through CWAN, or by hand), deploy the mod (a
 
 ## Self-test (optional)
 
-`ExampleModSelfTest/` is a small in-game test: the game starts by itself, loads a save slot, checks that ExampleMod loaded, its patch ran and its greeting reached the feed, then quits. It is never released: the release workflow packs only `ExampleMod.csproj`. It builds for Steam only until the test kit has a Game Pass build.
+`ExampleModSelfTest/` is a small in-game test: the game starts by itself, loads a save slot, checks that ExampleMod loaded, its patch ran and its greeting reached the feed, then quits. It builds for both editions, like the mod. It is never released: the release workflow packs only `ExampleMod.csproj`.
 
 Delete the folder if you don't want it. Its plugin GUID (`yourname.examplemod`) is written out in `SelfTest.cs`, so change it there when you rename your mod, and the same for the `InternalsVisibleTo` line in `Plugin.cs`.
 
@@ -64,19 +66,19 @@ It runs on Linux through the toolkit's runner. You need a clone of [ModdingToolk
    ```
    dotnet build ModdingToolkit/src/ModdingToolkit.Testing -c Release
    ```
-   That writes `ModdingToolkit/src/ModdingToolkit.Testing/bin/Release/net472/ModdingToolkit.Testing.dll`, where the runner looks for it.
+   That writes `net472/` (Steam) and `net6.0/` (Game Pass) builds under `ModdingToolkit/src/ModdingToolkit.Testing/bin/Release/`.
 2. Build the test. It builds the mod too:
    ```
-   dotnet build ExampleModSelfTest/ExampleModSelfTest.csproj -c Release -p:KitDll=<path to that ModdingToolkit.Testing.dll>
+   dotnet build ExampleModSelfTest/ExampleModSelfTest.csproj -c Release -p:KitDir=<path to that bin/Release folder>
    ```
 3. Run it. This starts the game:
    ```
-   PLUGINS="ExampleMod=$PWD/ExampleMod/bin/Release/net472/ExampleMod.dll" \
-     ModdingToolkit/tools/selftest/run.sh yourname.examplemodselftest \
-     $PWD/ExampleModSelfTest/bin/Release/net472/ExampleModSelfTest.dll
+   ModdingToolkit/tools/selftest/run $PWD/ExampleModSelfTest/bin/Release/net472/ExampleModSelfTest.dll \
+     --plugin ExampleMod=$PWD/ExampleMod/bin/Release/net472/ExampleMod.dll
    ```
+   `--help` lists the options, among them the Game Pass run (`--edition gp`, with the `net6.0` builds).
 
-The runner prints the `PASS` and `FAIL` lines and exits 0 only when the log has `RESULT PASS`. Add `TK=<ModdingToolkit.dll>` if the copy's own toolkit is older than the mod's `ToolkitVersion`. The log of each run is kept under `$WORK/selftest-runs/`.
+The runner prints the `PASS` and `FAIL` lines and exits 0 only when the log has `RESULT PASS`. Add `--tk <ModdingToolkit.dll>` if the copy's own toolkit is older than the mod's `ToolkitVersion`. The log of each run is kept under `$WORK/selftest-runs/`.
 
 ## Release
 

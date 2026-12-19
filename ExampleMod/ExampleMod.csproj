@@ -1,4 +1,4 @@
-<Project Sdk="WobblyCWAN.Sdk/0.1.0">
+<Project Sdk="WobblyCWAN.Sdk/0.2.0">
   <!-- Builds ExampleMod for Steam and PC Game Pass with WobblyCWAN.Sdk; see README.md for the settings. -->
   <PropertyGroup>
     <!-- The DLL file name must equal the assembly name (BepInEx Chainloader constraint). -->
