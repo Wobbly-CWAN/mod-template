@@ -6,7 +6,7 @@
     <Version>0.1.0</Version>
     <BepInExPluginGuid>yourname.examplemod</BepInExPluginGuid>
     <!-- The oldest toolkit the mod needs: the package it builds against, MyPluginInfo.TOOLKIT_MIN and the netkan's min_version. -->
-    <ToolkitVersion>0.5.0</ToolkitVersion>
+    <ToolkitVersion>0.4.8</ToolkitVersion>
   </PropertyGroup>
   <!-- Game types by assembly name, on both editions: <ItemGroup><GameReference Include="Game" /></ItemGroup> -->
 </Project>
