@@ -22,9 +22,9 @@ namespace ExampleModSelfTest
             Check("its main menu patch group is on and the patch ran", Plugin.MenuPatchOn && Plugin.MainMenuStarts > 0,
                 $"on={Plugin.MenuPatchOn}, menu starts={Plugin.MainMenuStarts}");
 
-            // The greeting goes out once a local player exists after the island loads.
+            // The hint goes out once a local player exists after the island loads.
             yield return WaitFor(() => Plugin.Greeting != null, 30f);
-            Check("the greeting reached the player's feed", Plugin.Greeting == ModSendResult.RanHere, $"result={Plugin.Greeting}");
+            Check("the hint reached the player's feed", Plugin.Greeting == ModSendResult.RanHere, $"result={Plugin.Greeting}");
         }
     }
 }

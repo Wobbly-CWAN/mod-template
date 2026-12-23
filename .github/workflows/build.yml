@@ -15,9 +15,31 @@ permissions:
 
 jobs:
   build:
-    # Runs in repos created from the template, not in the template itself (see template-ci.yml).
+    # template-only:start (the template repo itself runs template-ci.yml instead)
     if: github.repository != 'Wobbly-CWAN/mod-template'
+    # template-only:end
     uses: Wobbly-CWAN/.github/.github/workflows/mod-build.yml@main
     with:
       project: ExampleMod/ExampleMod.csproj
       mod-id: ExampleMod
+
+  # After a release: does the .netkan work in the CWAN catalog? The same check as CWAN-NetKAN runs on your pull request.
+  catalog:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run netkan on ExampleMod.netkan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/netkan" https://github.com/Wobbly-CWAN/CWAN/releases/latest/download/netkan-linux-x64
+          chmod +x "$RUNNER_TEMP/netkan"
+          mkdir -p "$RUNNER_TEMP/out"
+          "$RUNNER_TEMP/netkan" --game WobblyLife --github-token "$GITHUB_TOKEN" --outputdir "$RUNNER_TEMP/out" ExampleMod.netkan
+          cat "$RUNNER_TEMP"/out/*.ckan
+          test -f "$RUNNER_TEMP/out/ExampleMod-${GITHUB_REF_NAME#v}.ckan" || { echo "::error::The catalog entry isn't version ${GITHUB_REF_NAME#v}"; exit 1; }

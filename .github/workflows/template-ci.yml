@@ -1,5 +1,7 @@
 name: template-ci
 
+# Only for the template repo itself. tools/rename.proj deletes this file from a new mod.
+
 on:
   push:
     branches: [main]
@@ -12,8 +14,57 @@ permissions:
   contents: read
 
 jobs:
-  sample:
-    # Only the template repo itself; generated repos use build.yml.
+  # What a new author does, with the public packages and the oldest .NET SDK the README allows: build, rename, build, pack.
+  new-mod:
+    if: github.repository == 'Wobbly-CWAN/mod-template'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - name: Use that SDK, not a newer one on the runner
+        run: dotnet new globaljson --sdk-version "$(dotnet --list-sdks | grep '^8\.' | tail -1 | cut -d' ' -f1)"
+      - name: Build it unchanged
+        run: dotnet build -c Release -warnaserror
+      - name: Pack it and keep the netkan runner
+        run: |
+          dotnet build ExampleMod/ExampleMod.csproj -c Release -warnaserror -t:CwanPack
+          cp tools/fake_github.py "$RUNNER_TEMP/"
+      - name: Rename
+        run: dotnet msbuild tools/rename.proj -p:ModName=HelloWobbly -p:ModRepo=jo/HelloWobbly "-p:ModAuthor=Jo O'Neil"
+      - name: Nothing of the template is left
+        run: |
+          if grep -rnE 'ExampleMod|Example Mod|yourname|YOUR|template-only|Wobbly-CWAN contributors' . --exclude-dir=.git --exclude-dir=bin --exclude-dir=obj; then
+            echo "::error::Template names survived the rename"; exit 1
+          fi
+          test ! -e .github/workflows/template-ci.yml && test ! -e tools/rename.proj
+      - name: Build and pack the renamed mod
+        run: |
+          dotnet build -c Release -warnaserror
+          dotnet build HelloWobbly/HelloWobbly.csproj -c Release -warnaserror -t:CwanPack
+      - name: Run netkan on it, for a user's repo and an organisation's
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/netkan" https://github.com/Wobbly-CWAN/CWAN/releases/latest/download/netkan-linux-x64
+          chmod +x "$RUNNER_TEMP/netkan"
+          for type in User Organization; do
+            out="$RUNNER_TEMP/$type"
+            python3 "$RUNNER_TEMP/fake_github.py" --owner-type "$type" --tag v0.1.0 --netkan-bin "$RUNNER_TEMP/netkan" \
+              HelloWobbly.netkan "$out" HelloWobbly/bin/cwan/*.zip 2>&1 | tee "$out.log"
+            if grep -E 'WARN|FATAL' "$out.log"; then echo "::error::netkan complained ($type)"; exit 1; fi
+            jq -e '.version == "0.1.0" and .author == "Jo O'"'"'Neil" and (.download | endswith("/HelloWobbly-0.1.0.zip"))' "$out/HelloWobbly-0.1.0.ckan"
+          done
+
+  # Against the toolkit's current main, to hear early about a change that breaks mods.
+  toolkit-main:
     if: github.repository == 'Wobbly-CWAN/mod-template'
     runs-on: ubuntu-latest
     steps:
@@ -33,10 +84,7 @@ jobs:
           # Same sources and mapping as NuGet.Config, plus the local feed for the toolkit package.
           sed "s|<clear />|<clear /><add key=\"local\" value=\"$RUNNER_TEMP/feed\" />|; s|<packageSourceMapping>|<packageSourceMapping><packageSource key=\"local\"><package pattern=\"WobblyCWAN.ModdingToolkit\" /></packageSource>|" NuGet.Config > "$RUNNER_TEMP/ci-nuget.config"
           dotnet restore ExampleMod/ExampleMod.csproj --configfile "$RUNNER_TEMP/ci-nuget.config"
-          # Both editions, then both release zips with the netkan's min_version checked against ToolkitVersion.
           dotnet build ExampleMod/ExampleMod.csproj -c Release --no-restore -warnaserror
-          dotnet build ExampleMod/ExampleMod.csproj -c Release --no-restore -warnaserror -t:CwanPack -p:CwanPackDir="$RUNNER_TEMP/zips"
-          ls "$RUNNER_TEMP/zips"
       - name: Assert no GameLibs were restored
         run: |
           if grep -qi 'wobblylife.gamelibs' ExampleMod/obj/project.assets.json; then

@@ -3,10 +3,13 @@
   <PropertyGroup>
     <!-- The DLL file name must equal the assembly name (BepInEx Chainloader constraint). -->
     <AssemblyName>ExampleMod</AssemblyName>
+    <!-- The name players see. -->
+    <Product>Example Mod</Product>
     <Version>0.1.0</Version>
+    <!-- Never change this after your first release: settings files and other mods go by it. -->
     <BepInExPluginGuid>yourname.examplemod</BepInExPluginGuid>
     <!-- The oldest toolkit the mod needs: the package it builds against, MyPluginInfo.TOOLKIT_MIN and the netkan's min_version. -->
-    <ToolkitVersion>0.4.8</ToolkitVersion>
+    <ToolkitVersion>0.4.9</ToolkitVersion>
   </PropertyGroup>
   <!-- Game types by assembly name, on both editions: <ItemGroup><GameReference Include="Game" /></ItemGroup> -->
 </Project>

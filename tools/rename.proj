@@ -1,0 +1,118 @@
+<Project DefaultTargets="Rename">
+  <!--
+    Turns the template into your mod. Run it once, from the repo root, with your editor closed:
+
+      dotnet msbuild tools/rename.proj -p:ModName=HelloWobbly -p:ModRepo=jo/HelloWobbly
+
+      ModName    letters and digits, starting with a letter: the DLL, namespace, folder, plugin and catalog id
+      ModRepo    your GitHub owner (you or an organisation) and repo
+      ModTitle   optional, the name players see; default: ModName with spaces ("Hello Wobbly")
+      ModAuthor  optional, for the catalog and LICENSE; default: the owner in ModRepo
+      ModGuid    optional, the BepInEx plugin id; default: <owner>.<modname>, lower case
+
+    It's MSBuild so that one script runs on Windows and Linux with nothing but the .NET SDK. It checks everything
+    before it changes anything, and removes the template's own files (this one too) at the end.
+  -->
+  <UsingTask TaskName="RenameTemplate" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Root ParameterType="System.String" Required="true" />
+      <ModName ParameterType="System.String" />
+      <ModRepo ParameterType="System.String" />
+      <ModTitle ParameterType="System.String" />
+      <ModAuthor ParameterType="System.String" />
+      <ModGuid ParameterType="System.String" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Text" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Method" Language="cs"><![CDATA[
+      public override bool Execute()
+      {
+        const string Old = "ExampleMod";
+        string root = Path.GetFullPath(Root);
+        Func<string, string> at = p => Path.Combine(root, p.Replace('/', Path.DirectorySeparatorChar));
+
+        // ----- checks: nothing is changed until they all pass -----
+        if (!File.Exists(at(Old + "/" + Old + ".csproj")))
+            return Fail("No " + Old + "/" + Old + ".csproj here: this copy has been renamed already.");
+        string name = (ModName ?? "").Trim(), repo = (ModRepo ?? "").Trim();
+        if (!Regex.IsMatch(name, "^[A-Za-z][A-Za-z0-9]*$"))
+            return Fail("ModName='" + name + "': letters and digits only, starting with a letter, e.g. -p:ModName=HelloWobbly");
+        // A namespace with one of these names hides the type or namespace the code means.
+        if (new[] { Old, "ModdingToolkit", "BepInEx", "HarmonyLib", "UnityEngine", "System", "Plugin", "Game", "Net", "Input", "Time" }
+                .Contains(name, StringComparer.OrdinalIgnoreCase))
+            return Fail("ModName='" + name + "' is taken by the template, the game or a library. Pick another.");
+        if (!Regex.IsMatch(repo, "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$") || repo.Equals("Wobbly-CWAN/mod-template", StringComparison.OrdinalIgnoreCase))
+            return Fail("ModRepo='" + repo + "': your GitHub owner and repo, e.g. -p:ModRepo=jo/HelloWobbly");
+        string owner = repo.Split('/')[0];
+        string title = string.IsNullOrWhiteSpace(ModTitle) ? Regex.Replace(name, "(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ") : ModTitle.Trim();
+        string author = string.IsNullOrWhiteSpace(ModAuthor) ? owner : ModAuthor.Trim();
+        string guid = string.IsNullOrWhiteSpace(ModGuid) ? (owner + "." + name).ToLowerInvariant() : ModGuid.Trim();
+        // These go into XML, C# and YAML, so keep them plain.
+        foreach (var s in new[] { title, author })
+            if (Regex.IsMatch(s, "[\"\\\\<>&$%\\p{Cc}]")) return Fail("'" + s + "': leave out quotes, backslashes and < > & $ %");
+        if (!Regex.IsMatch(guid, "^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)+$"))
+            return Fail("ModGuid='" + guid + "': words with dots between them, e.g. jo.hellowobbly");
+
+        // ----- moves first: they're what fails when an editor has the files open -----
+        foreach (var p in new[] { Old, Old + "SelfTest" })
+        {
+            if (!Directory.Exists(at(p))) continue;   // the self-test folder may have been deleted
+            foreach (var d in new[] { "bin", "obj" })
+                if (Directory.Exists(at(p + "/" + d))) Directory.Delete(at(p + "/" + d), true);
+            string to = p.Replace(Old, name);
+            Directory.Move(at(p), at(to));
+            File.Move(at(to + "/" + p + ".csproj"), at(to + "/" + to + ".csproj"));
+        }
+        foreach (var ext in new[] { ".sln", ".netkan" }) File.Move(at(Old + ext), at(name + ext));
+
+        // ----- text -----
+        string yamlTitle = title.Replace("'", "''"), yamlAuthor = author.Replace("'", "''");
+        var files = new[] { name, name + "SelfTest" }.Where(d => Directory.Exists(at(d)))
+            .SelectMany(d => Directory.GetFiles(at(d), "*.*", SearchOption.AllDirectories))
+            .Where(f => f.EndsWith(".cs") || f.EndsWith(".csproj"))
+            .Concat(new[] { name + ".sln", name + ".netkan", "AGENTS.md", "LICENSE", ".github/workflows/build.yml", "tools/README.new-mod.md" }.Select(at))
+            .Where(File.Exists).ToList();
+        foreach (var f in files)
+        {
+            bool bom = HasBom(f), yaml = f.EndsWith(".netkan");
+            string t = File.ReadAllText(f);
+            // Lines that only make sense in the template's own repo.
+            t = Regex.Replace(t, @"[^\r\n]*template-only:start.*?template-only:end[^\r\n]*\r?\n", "", RegexOptions.Singleline);
+            t = t.Replace("yourname.examplemod", guid)
+                 .Replace("YOUR-GITHUB-NAME/YOUR-REPO", repo)
+                 .Replace("YOUR NAME", yaml ? yamlAuthor : author)
+                 .Replace("Wobbly-CWAN contributors", author)   // LICENSE
+                 .Replace("Example Mod", yaml ? yamlTitle : title)
+                 .Replace(Old, name);
+            File.WriteAllText(f, t, new UTF8Encoding(bom));
+        }
+
+        // ----- the template's own files -----
+        File.Copy(at("tools/README.new-mod.md"), at("README.md"), true);
+        File.Delete(at(".github/workflows/template-ci.yml"));
+        // The files, not the folder: MSBuild runs in it. Deleting it hangs MSBuild on Linux and fails on Windows; git ignores an empty folder.
+        foreach (var f in Directory.GetFiles(at("tools"))) File.Delete(f);
+
+        Log.LogMessage(MessageImportance.High, "Renamed to " + name + ": \"" + title + "\" by " + author + ", " + guid + ", github.com/" + repo);
+        Log.LogMessage(MessageImportance.High, "Next: dotnet build -c Release. Then write your abstract in " + name + ".netkan and README.md.");
+        return true;
+      }
+
+      bool Fail(string why) { Log.LogError(why); return false; }
+
+      static bool HasBom(string f)
+      {
+        var b = File.ReadAllBytes(f);
+        return b.Length > 2 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF;
+      }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="Rename">
+    <RenameTemplate Root="$(MSBuildThisFileDirectory).." ModName="$(ModName)" ModRepo="$(ModRepo)" ModTitle="$(ModTitle)" ModAuthor="$(ModAuthor)" ModGuid="$(ModGuid)" />
+  </Target>
+</Project>

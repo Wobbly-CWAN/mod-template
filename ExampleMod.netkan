@@ -1,17 +1,36 @@
+# Your mod's entry in the CWAN catalog. It goes into CWAN-NetKAN as NetKAN/ExampleMod.netkan (see the README).
 spec_version: v1.4
 identifier: ExampleMod
-name: Example Mod
-abstract: One line about what your mod does.
+name: 'Example Mod'
+abstract: 'One line about what your mod does.'
+author: 'YOUR NAME'
 license: 0BSD
 game_version: any
-$kref: '#/ckan/github/YOUR-GITHUB-NAME/YOUR-REPO'
+tags:
+  - plugin
 resources:
   homepage: https://github.com/YOUR-GITHUB-NAME/YOUR-REPO
+  repository: https://github.com/YOUR-GITHUB-NAME/YOUR-REPO
+  bugtracker: https://github.com/YOUR-GITHUB-NAME/YOUR-REPO/issues
+# The Steam zip only: a digit right after the name keeps ExampleMod-IL2CPP-<version>.zip (Game Pass) out.
+$kref: '#/ckan/github/YOUR-GITHUB-NAME/YOUR-REPO/asset_match/ExampleMod-[0-9][^/]*\.zip$'
+x_netkan_github:
+  prereleases: false
+# The tag v0.1.0 becomes version 0.1.0.
+x_netkan_version_edit:
+  find: '^v'
+  replace: ''
+  strict: false
+# Who needs the mod in an online game. Keep it the same as [ModNetwork] in Plugin.cs.
+#   local:    only the player who wants it (visuals, UI, messages on your own screen)
+#   host:     it works when the host has it
+#   everyone: every player needs it
+x_cwan_network: local
 depends:
   - name: BepInEx
   - name: ModdingToolkit
     # Keep this the same as <ToolkitVersion> in the csproj (CwanPack checks it).
-    min_version: 0.4.8
+    min_version: 0.4.9
 install:
   - find: ExampleMod
     install_to: BepInEx/plugins
