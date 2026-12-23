@@ -72,7 +72,8 @@ namespace ExampleMod
         private void Update()
         {
             // Input.GetKeyDown, not BepInEx's KeyboardShortcut.IsDown(): that one ignores the press while any other
-            // key is held, so it fails while the player walks. IsTyping: the console or a text box has the keyboard.
+            // key is held, so it fails while the player walks. IsTyping: the toolkit's
+            // console or a toolkit text box has the keyboard. It doesn't know about other mods' text boxes.
             if (!_sayHello.Value || !Input.GetKeyDown(_key.Value) || ModNotify.IsTyping || !ModWorld.IsFreeRoam) return;
             Say("Hello from " + MyPluginInfo.PLUGIN_NAME + "!");
         }

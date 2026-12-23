@@ -1,5 +1,9 @@
 # Working on this mod
 
+<!-- template-only:start -->
+This is still the unrenamed template. Before you write any code, ask the person for a mod name and their GitHub owner and repo, then run `dotnet msbuild tools/rename.proj -p:ModName=<Name> -p:ModRepo=<owner>/<repo>` (README, "Rename it"). It works once, so check the name with them first.
+<!-- template-only:end -->
+
 ExampleMod is a mod for the game Wobbly Life (Unity 2022.3). It's a BepInEx plugin built on [ModdingToolkit](https://github.com/Wobbly-CWAN/ModdingToolkit), a library that wraps the game: worlds, players, menus, settings, messages, networking. One project builds two editions: Steam (Mono, `net472`) and PC Game Pass (IL2CPP, `net6.0`).
 
 ## Commands
@@ -21,7 +25,7 @@ A build needs the .NET SDK 8 or newer and no game files. A change is ready when 
 5. **Patch inside `ModPatches.Group`**, one group per feature, with `g.Method(...)` and `g.Patch(...)`. If a game update renames the target, only that group switches off. No transpilers: they can't work on Game Pass.
 6. **Write code that runs on both editions.** Fix the `CWAN001` to `CWAN006` warnings, don't silence them; each one names the fix ([list](https://github.com/Wobbly-CWAN/WobblyCWAN.Sdk#analyzer)). Edition-only files go in a folder named `Mono/` or `Il2Cpp/`.
 7. **Split screen and online are normal.** There can be several local players (`Net.LocalPlayers`), so don't assume one. Game rules are decided on the host (`Net.IsAuthority`); clients ask it over a channel.
-8. **Read keys with `Input.GetKeyDown`** and skip them while `ModNotify.IsTyping`. BepInEx's `KeyboardShortcut.IsDown()` ignores the press while any other key is held, such as W.
+8. **Read keys with `Input.GetKeyDown`** and skip them while `ModNotify.IsTyping` (the toolkit's console and text boxes; it doesn't cover other mods' text boxes). The keyboard belongs to local player 1, `player.IsPrimary`. BepInEx's `KeyboardShortcut.IsDown()` ignores the press while any other key is held, such as W.
 9. **Text on screen is ASCII or Latin-1.** The game's font shows anything else, emoji included, as `?`.
 10. **Clean up what you add to the world.** Put objects in a `ModScope`, or remove them in `ModWorld.Unloading`.
 
@@ -76,7 +80,7 @@ Everything is in the `ModdingToolkit` namespace, and `this` is the plugin.
 | Run code that may throw | `ModSafe.Run(this, "what", () => { })`; it logs each failure once |
 | A console command (F6) | `ModConsole.Add(this, "name", "help text", call => call.Reply("done"))` |
 | Lines on the debug screen (F3) | `DebugScreen.AddSection(this, "Title", () => new[] { "line" })` |
-| Give or take money | `player.AddMoney(this, 100)`. Giving money switches achievements off for good in that world, so ask the player first |
+| Give or take money | `player.AddMoney(this, 100)`, for this PC's players only (`player.IsLocal`). Giving money switches achievements off for good in that world, so ask the player first |
 | Save now, or back up the world | `ModSaves.SaveNow(this, saved => { })`, `ModSaves.BackupMyWorld(this, "reason")` |
 | A mod that makes progress easier | `Achievements.SwitchOffInThisWorld(this, "reason")` on the host. It's permanent for that world, so ask the player first |
 

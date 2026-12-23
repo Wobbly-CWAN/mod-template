@@ -4,7 +4,10 @@ A small working mod to start from. Press H in the world and a message shows; a p
 
 ## Quick start
 
-You need the [.NET SDK](https://dotnet.microsoft.com/download) (8 or newer), on Windows or Linux. No game files are needed to build.
+You need:
+
+- the [.NET SDK](https://dotnet.microsoft.com/download) (8 or newer), on Windows or Linux, and git. No game files are needed to build;
+- to try the mod: Wobbly Life on Steam, and [CWAN](https://github.com/Wobbly-CWAN/CWAN/releases), the mod manager.
 
 1. Click **Use this template** on GitHub, then clone your new repo.
 2. Build it as it is, in the repo's folder:
@@ -15,13 +18,15 @@ You need the [.NET SDK](https://dotnet.microsoft.com/download) (8 or newer), on 
    ```
    dotnet msbuild tools/rename.proj -p:ModName=HelloWobbly -p:ModRepo=jo/HelloWobbly
    ```
-4. Build again, then [put it in the game](#put-it-in-the-game).
+4. Build again, commit, then [put it in the game](#put-it-in-the-game).
+
+From here on, read your own mod's name wherever this page says `ExampleMod`. After the rename this page is only on [GitHub](https://github.com/Wobbly-CWAN/mod-template#readme).
 
 The code is in `ExampleMod/Plugin.cs`, one commented file. If you use an AI assistant, `AGENTS.md` tells it how to build the mod and which toolkit call does what; the table in there is handy for people too.
 
 ## Rename it
 
-`tools/rename.proj` runs once. It checks your values before it changes anything.
+`tools/rename.proj` runs once, so commit your own changes first: going back to that commit is the way to undo it. It checks your values before it changes anything.
 
 | Setting | What it is | Default |
 |---|---|---|
@@ -31,7 +36,7 @@ The code is in `ExampleMod/Plugin.cs`, one commented file. If you use an AI assi
 | `ModAuthor` | For the catalog and `LICENSE` | the owner in `ModRepo` |
 | `ModGuid` | The BepInEx plugin id. Never change it after your first release | `jo.hellowobbly` |
 
-Put quotes around a setting with spaces: `"-p:ModAuthor=Jo Smith"`. The script also replaces this README with a short one for your mod, puts your name in `LICENSE`, and removes the template's own files (`template-ci.yml` and what's in `tools/`). Afterwards, write your one-line description in the `.netkan` and the README.
+Put quotes around a setting with spaces: `"-p:ModAuthor=Jo Smith"`. Commas and semicolons don't work in a setting; add them to the files afterwards. The script also replaces this README with a short one for your mod (unless you've edited it), puts your name in `LICENSE`, and removes the template's own files (`template-ci.yml` and the three it came with in `tools/`). Afterwards, write your one-line description in the `.netkan` and the README.
 
 ## Put it in the game
 
@@ -41,9 +46,9 @@ Put quotes around a setting with spaces: `"-p:ModAuthor=Jo Smith"`. The script a
    ```
    dotnet build ExampleMod/ExampleMod.csproj -c Release -t:Deploy -p:Edition=Steam -p:GameDir="<the copy's folder>"
    ```
-4. Press Play in CWAN and load a world. A line at the left says "Press H to say hello."
+4. Press Play in CWAN and load a world. A line at the left says "Press H to say hello." The switch and the key are under **Mods** in the main menu or the pause menu, on the "All worlds" tab.
 
-If it doesn't, read `BepInEx/LogOutput.log` in the copy's folder: look for your mod's name, and for errors after it. In the game, F6 opens the console and F3 the debug screen.
+If it doesn't, read `BepInEx/LogOutput.log` in the copy's folder: look for your mod's name, and for errors after it. If it says ModdingToolkit is missing or too old, update ModdingToolkit in CWAN. In the game, F6 opens the console and F3 the debug screen.
 
 ## Game Pass
 
@@ -101,7 +106,7 @@ The runner prints the `PASS` and `FAIL` lines and exits 0 only when the log has 
 
 ## Release
 
-Push a tag like `v0.1.0`. The workflow in `.github/workflows/build.yml` takes the version from the tag and publishes a GitHub release with `ExampleMod-0.1.0.zip` (Steam) and `ExampleMod-IL2CPP-0.1.0.zip` (Game Pass), each containing `ExampleMod/ExampleMod.dll`. Its `catalog` job then runs CWAN's own `netkan` tool on your `.netkan` and that release, so you see problems before you submit. Plain pushes and pull requests only build.
+Commit, then push a tag like `v0.1.0`. Use plain numbers: BepInEx on Steam won't load a version such as `0.1.0-beta`. The repo has to be public for players and CWAN to download from it. The workflow in `.github/workflows/build.yml` takes the version from the tag and publishes a GitHub release with `ExampleMod-0.1.0.zip` (Steam) and `ExampleMod-IL2CPP-0.1.0.zip` (Game Pass), each containing `ExampleMod/ExampleMod.dll`. Its `catalog` job then runs CWAN's own `netkan` tool on your `.netkan` and that release, so you see problems before you submit. Plain pushes and pull requests only build.
 
 To make the zips yourself, run `dotnet build ExampleMod/ExampleMod.csproj -c Release -t:CwanPack`. They land in `ExampleMod/bin/cwan/`.
 
@@ -117,9 +122,9 @@ CWAN shows an icon next to your mod in its list, and up to 5 screenshots in the 
 
 ## Submit to CWAN
 
-`ExampleMod.netkan` is your mod's catalog entry, with a comment on each part you may want to change. When your first release's `catalog` job is green, open a pull request to [Wobbly-CWAN/CWAN-NetKAN](https://github.com/Wobbly-CWAN/CWAN-NetKAN) that adds the file under `NetKAN/`. After it's merged, new releases are picked up automatically.
+`ExampleMod.netkan` is your mod's catalog entry, with a comment on each part you may want to change. When your first release's `catalog` job is green, open a pull request to [Wobbly-CWAN/CWAN-NetKAN](https://github.com/Wobbly-CWAN/CWAN-NetKAN) that adds the file under `NetKAN/`. Submit only your own mod, or one whose author agreed. On your first pull request a maintainer has to start the checks, so nothing happens until someone has seen it. After it's merged, new releases are picked up automatically.
 
-If a later version needs a newer toolkit, change `min_version` in CWAN-NetKAN's copy of the file too.
+If a later version needs a newer toolkit, change `min_version` in CWAN-NetKAN's copy of the file too. If you ever want your mod taken off CWAN, ask in CWAN-NetKAN's issues.
 
 ## This repo's own CI
 
@@ -127,6 +132,6 @@ If a later version needs a newer toolkit, change `min_version` in CWAN-NetKAN's 
 
 ## License
 
-The template is [0BSD](LICENSE): do whatever you want with it, no attribution needed. Your mod can use any license. If you change it, update the `license` field in your `.netkan` too (CWAN accepts SPDX-style names such as `MIT`, `0BSD`, `LGPL-3.0`, `GPL-3.0`).
+The template is [0BSD](LICENSE): do whatever you want with it, no attribution needed. Your mod can use any license. If you change it, update the `license` field in your `.netkan` too (CWAN accepts SPDX-style names such as `MIT`, `0BSD`, `LGPL-3.0`, `GPL-3.0`, and `restricted` for a closed license).
 
 ModdingToolkit itself is LGPL-3.0. Referencing it from a mod with a different license is fine, because mods link to the toolkit's DLL rather than copying its code.

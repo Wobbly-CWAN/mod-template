@@ -31,6 +31,9 @@
       public override bool Execute()
       {
         const string Old = "ExampleMod";
+        // README.md as the template ships it, with LF line endings (sha256sum README.md). Update it with every README change:
+        // when it's stale the README isn't replaced, and template-ci finds ExampleMod in it.
+        const string ReadmeHash = "06e063420be42e341ced4aa813fbc0889c8523f0c2aeffb8b77e0ffcc4e54767";
         string root = Path.GetFullPath(Root);
         Func<string, string> at = p => Path.Combine(root, p.Replace('/', Path.DirectorySeparatorChar));
 
@@ -41,9 +44,24 @@
         if (!Regex.IsMatch(name, "^[A-Za-z][A-Za-z0-9]*$"))
             return Fail("ModName='" + name + "': letters and digits only, starting with a letter, e.g. -p:ModName=HelloWobbly");
         // A namespace with one of these names hides the type or namespace the code means.
-        if (new[] { Old, "ModdingToolkit", "BepInEx", "HarmonyLib", "UnityEngine", "System", "Plugin", "Game", "Net", "Input", "Time" }
+        if (new[] { Old, "ModdingToolkit", "BepInEx", "HarmonyLib", "UnityEngine", "System", "Plugin", "Game", "Net", "Input", "Time",
+                    "mscorlib", "netstandard", "AsmResolver", "HawkNetworking", "Utils", "Il2Cppmscorlib", "Il2CppSystem" }
                 .Contains(name, StringComparer.OrdinalIgnoreCase))
             return Fail("ModName='" + name + "' is taken by the template, the game or a library. Pick another.");
+        // Types the code uses by name: a namespace called the same hides them.
+        if (("KeyCode GameInfo HarmonyMethod IEnumerator MyPluginInfo ToolkitMod PatchGroup ModPatches ModSettings ModWorld ModNotify ModNotifyPlace " +
+             "ModSendResult ModdingToolkitPlugin NetworkSide ConfigEntry BepInPlugin BepInDependency SelfTestPlugin TestedGameVersionsAttribute " +
+             "ModNetworkAttribute InternalsVisibleToAttribute").Split(' ').Contains(name))
+            return Fail("ModName='" + name + "' is the name of a type the code uses. Pick another.");
+        if (("abstract as base bool break byte case catch char checked class const continue decimal default delegate do double else enum event " +
+             "explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new null " +
+             "object operator out override params private protected public readonly ref return sbyte sealed short sizeof stackalloc static string " +
+             "struct switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while nameof").Split(' ').Contains(name))
+            return Fail("ModName='" + name + "' is a C# keyword. Pick another, or start it with a capital letter.");
+        if (Regex.IsMatch(name, "^(con|prn|aux|nul|com[0-9]|lpt[0-9])$", RegexOptions.IgnoreCase))
+            return Fail("ModName='" + name + "' can't be a file name on Windows. Pick another.");
+        foreach (var p in new[] { name, name + "SelfTest" })
+            if (Directory.Exists(at(p)) || File.Exists(at(p))) return Fail("There's already a '" + p + "' in this folder. Pick another ModName, or move it away.");
         if (!Regex.IsMatch(repo, "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$") || repo.Equals("Wobbly-CWAN/mod-template", StringComparison.OrdinalIgnoreCase))
             return Fail("ModRepo='" + repo + "': your GitHub owner and repo, e.g. -p:ModRepo=jo/HelloWobbly");
         string owner = repo.Split('/')[0];
@@ -57,16 +75,24 @@
             return Fail("ModGuid='" + guid + "': words with dots between them, e.g. jo.hellowobbly");
 
         // ----- moves first: they're what fails when an editor has the files open -----
-        foreach (var p in new[] { Old, Old + "SelfTest" })
+        try
         {
+          foreach (var p in new[] { Old, Old + "SelfTest" })
+          {
             if (!Directory.Exists(at(p))) continue;   // the self-test folder may have been deleted
             foreach (var d in new[] { "bin", "obj" })
                 if (Directory.Exists(at(p + "/" + d))) Directory.Delete(at(p + "/" + d), true);
             string to = p.Replace(Old, name);
             Directory.Move(at(p), at(to));
             File.Move(at(to + "/" + p + ".csproj"), at(to + "/" + to + ".csproj"));
+          }
+          foreach (var ext in new[] { ".sln", ".netkan" }) File.Move(at(Old + ext), at(name + ext));
         }
-        foreach (var ext in new[] { ".sln", ".netkan" }) File.Move(at(Old + ext), at(name + ext));
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+        {
+            return Fail(e.Message + " Close your editor and any terminal or Explorer window in the " + Old + " folders. If the " + Old
+                + " folder still has its name, run this again; if not, go back to your last commit first (git status shows what moved).");
+        }
 
         // ----- text -----
         string yamlTitle = title.Replace("'", "''"), yamlAuthor = author.Replace("'", "''");
@@ -81,20 +107,22 @@
             string t = File.ReadAllText(f);
             // Lines that only make sense in the template's own repo.
             t = Regex.Replace(t, @"[^\r\n]*template-only:start.*?template-only:end[^\r\n]*\r?\n", "", RegexOptions.Singleline);
-            t = t.Replace("yourname.examplemod", guid)
+            t = t.Replace(Old, name)   // first, so a repo or title with "ExampleMod" in it stays as you typed it
+                 .Replace("yourname.examplemod", guid)
                  .Replace("YOUR-GITHUB-NAME/YOUR-REPO", repo)
                  .Replace("YOUR NAME", yaml ? yamlAuthor : author)
                  .Replace("Wobbly-CWAN contributors", author)   // LICENSE
-                 .Replace("Example Mod", yaml ? yamlTitle : title)
-                 .Replace(Old, name);
+                 .Replace("Example Mod", yaml ? yamlTitle : title);
             File.WriteAllText(f, t, new UTF8Encoding(bom));
         }
 
         // ----- the template's own files -----
-        File.Copy(at("tools/README.new-mod.md"), at("README.md"), true);
+        // Only the template's own README, unchanged, is replaced: not one you edited or wrote.
+        bool newReadme = !File.Exists(at("README.md")) || Sha256(File.ReadAllText(at("README.md")).Replace("\r\n", "\n")) == ReadmeHash;
+        if (newReadme) File.Copy(at("tools/README.new-mod.md"), at("README.md"), true);
         File.Delete(at(".github/workflows/template-ci.yml"));
         // The files, not the folder: MSBuild runs in it. Deleting it hangs MSBuild on Linux and fails on Windows; git ignores an empty folder.
-        foreach (var f in Directory.GetFiles(at("tools"))) File.Delete(f);
+        foreach (var f in new[] { "README.new-mod.md", "fake_github.py", "rename.proj" }) File.Delete(at("tools/" + f));
 
         Log.LogMessage(MessageImportance.High, "Renamed to " + name + ": \"" + title + "\" by " + author + ", " + guid + ", github.com/" + repo);
         Log.LogMessage(MessageImportance.High, "Next: dotnet build -c Release. Then write your abstract in " + name + ".netkan and README.md.");
@@ -102,6 +130,12 @@
       }
 
       bool Fail(string why) { Log.LogError(why); return false; }
+
+      static string Sha256(string text)
+      {
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+          return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(text))).Replace("-", "").ToLowerInvariant();
+      }
 
       static bool HasBom(string f)
       {

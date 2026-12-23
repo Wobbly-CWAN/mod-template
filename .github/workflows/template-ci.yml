@@ -78,13 +78,15 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Pack toolkit into a local feed
-        run: dotnet pack toolkit/src/ModdingToolkit/ModdingToolkit.csproj -c Release -o "$RUNNER_TEMP/feed"
+        run: |
+          dotnet pack toolkit/src/ModdingToolkit/ModdingToolkit.csproj -c Release -o "$RUNNER_TEMP/feed"
+          echo "TOOLKIT=$(dotnet msbuild toolkit/src/ModdingToolkit/ModdingToolkit.csproj -getProperty:Version)" >> "$GITHUB_ENV"
       - name: Restore and build sample against the local feed
         run: |
           # Same sources and mapping as NuGet.Config, plus the local feed for the toolkit package.
           sed "s|<clear />|<clear /><add key=\"local\" value=\"$RUNNER_TEMP/feed\" />|; s|<packageSourceMapping>|<packageSourceMapping><packageSource key=\"local\"><package pattern=\"WobblyCWAN.ModdingToolkit\" /></packageSource>|" NuGet.Config > "$RUNNER_TEMP/ci-nuget.config"
-          dotnet restore ExampleMod/ExampleMod.csproj --configfile "$RUNNER_TEMP/ci-nuget.config"
-          dotnet build ExampleMod/ExampleMod.csproj -c Release --no-restore -warnaserror
+          dotnet restore ExampleMod/ExampleMod.csproj --configfile "$RUNNER_TEMP/ci-nuget.config" -p:ToolkitPackageVersion="$TOOLKIT"
+          dotnet build ExampleMod/ExampleMod.csproj -c Release --no-restore -warnaserror -p:ToolkitPackageVersion="$TOOLKIT"
       - name: Assert no GameLibs were restored
         run: |
           if grep -qi 'wobblylife.gamelibs' ExampleMod/obj/project.assets.json; then
