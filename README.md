@@ -86,6 +86,8 @@ Delete the folder if you don't want it, along with the `InternalsVisibleTo` line
 
 It runs on Linux through the toolkit's runner. You need a clone of [ModdingToolkit](https://github.com/Wobbly-CWAN/ModdingToolkit) with its `local.env` filled in (a game copy to run on, the Steam library, a work folder; see `tools/README.md` there). The runner parks the copy's other plugins and puts its saves and config back afterwards, but use a copy, not your main install.
 
+**Close Wobbly Life before you run this, and don't start it until the test has finished:** the test's cleanup can close your own game. Give your game copy's folder a name of its own, for example `wobbly-test`. If you run tests on a second Windows PC, nobody should play there meanwhile, because the test can put older saves back.
+
 1. Build the test kit. The kit isn't on nuget.org yet, so it comes from the toolkit's source:
    ```
    dotnet build ModdingToolkit/src/ModdingToolkit.Testing -c Release
