@@ -120,6 +120,20 @@ CWAN shows an icon next to your mod in its list, and up to 5 screenshots in the 
 - Repos in the Wobbly-CWAN org are read automatically. For a repo anywhere else, add `media/<YourModId>/` to your CWAN-NetKAN pull request: either the images themselves, or a `links.yml` with their raw URLs (see CWAN-NetKAN's README).
 - Only add images you're allowed to share. CWAN keeps converted copies in [Wobbly-CWAN/CWAN-media](https://github.com/Wobbly-CWAN/CWAN-media).
 
+## A manual (optional)
+
+Most mods don't need one: the short description and the screenshots are enough. If yours has more to explain, write a manual.
+
+- Make a `docs/` folder in this repo. Put `README.md` in it as the start page, and more `.md` pages next to it if you need them.
+- Each page starts with a `# Title`. On the start page, list the other pages as links, in the order you want them: `[Kick and ban](kick-and-ban.md)`.
+- Pictures go in `docs/images/` and are linked like this: `![The Server window](images/server-window.png)`. PNG and JPEG work best.
+- Write plain Markdown. HTML tags are shown as text, and pictures from other websites are left out.
+- Tell CWAN where it is. In your `.netkan`, under `resources:`, add `manual: https://github.com/YOUR-GITHUB-NAME/YOUR-REPO/tree/HEAD/docs`.
+
+Players then get a Manual link in CWAN, and the CWAN website shows your pages under your mod. The website uses the pages from your newest release, so a change to the manual shows up after your next release. Each page says that you wrote it and links back to your repo.
+
+Write for players, not for programmers. Building and testing notes stay in this README.
+
 ## Submit to CWAN
 
 `ExampleMod.netkan` is your mod's catalog entry, with a comment on each part you may want to change. When your first release's `catalog` job is green, open a pull request to [Wobbly-CWAN/CWAN-NetKAN](https://github.com/Wobbly-CWAN/CWAN-NetKAN) that adds the file under `NetKAN/`. Submit only your own mod, or one whose author agreed. On your first pull request a maintainer has to start the checks, so nothing happens until someone has seen it. After it's merged, new releases are picked up automatically.
