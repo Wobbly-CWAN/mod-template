@@ -6,17 +6,17 @@
     <Version>0.0.1</Version>
     <BepInExPluginGuid>yourname.examplemodselftest</BepInExPluginGuid>
     <ToolkitVersion>0.7.1</ToolkitVersion>
-    <!-- The kit's build for this edition: <KitDir>/net472 (Steam) or <KitDir>/net6.0 (Game Pass). -->
-    <KitDll Condition="'$(KitDir)' != ''">$(KitDir)/$(TargetFramework)/ModdingToolkit.Testing.dll</KitDll>
   </PropertyGroup>
 
   <Target Name="NeedKit" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="'$(KitDir)' == ''" Text="Pass -p:KitDir=&lt;ModdingToolkit/src/ModdingToolkit.Testing/bin/Release&gt;. The kit is not on nuget.org yet: build it from ModdingToolkit/src/ModdingToolkit.Testing." />
-    <Error Condition="'$(KitDir)' != '' And !Exists('$(KitDll)')" Text="No test kit for $(TargetFramework) at $(KitDll): build ModdingToolkit/src/ModdingToolkit.Testing in Release." />
+    <Error Condition="'$(KitDir)' != '' And !Exists('$(KitDir)/$(TargetFramework)/ModdingToolkit.Testing.dll')" Text="No test kit for $(TargetFramework) at $(KitDir)/$(TargetFramework)/ModdingToolkit.Testing.dll: build ModdingToolkit/src/ModdingToolkit.Testing in Release." />
   </Target>
 
   <ItemGroup>
-    <Reference Include="ModdingToolkit.Testing" HintPath="$(KitDll)" Private="false" />
+    <!-- The kit's build for this edition: <KitDir>/net472 (Steam) or <KitDir>/net6.0 (Game Pass). The path is written out here and above,
+         because $(TargetFramework) is still empty in a PropertyGroup when the mod has one edition. -->
+    <Reference Include="ModdingToolkit.Testing" HintPath="$(KitDir)/$(TargetFramework)/ModdingToolkit.Testing.dll" Private="false" />
     <ProjectReference Include="../ExampleMod/ExampleMod.csproj" Private="false" />
     <!-- The test base class uses the game's types in its signatures, so the compiler needs these. -->
     <GameReference Include="Game;Utils;HawkNetworking" />
