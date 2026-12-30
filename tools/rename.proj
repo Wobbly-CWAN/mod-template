@@ -33,7 +33,7 @@
         const string Old = "ExampleMod";
         // README.md as the template ships it, with LF line endings (sha256sum README.md). Update it with every README change:
         // when it's stale the README isn't replaced, and template-ci finds ExampleMod in it.
-        const string ReadmeHash = "06e063420be42e341ced4aa813fbc0889c8523f0c2aeffb8b77e0ffcc4e54767";
+        const string ReadmeHash = "a9cb6c0e894ee52d154560c5fffe5838000c128560ddda5c2322c07110fd00db";
         string root = Path.GetFullPath(Root);
         Func<string, string> at = p => Path.Combine(root, p.Replace('/', Path.DirectorySeparatorChar));
 

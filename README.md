@@ -52,7 +52,7 @@ If it doesn't, read `BepInEx/LogOutput.log` in the copy's folder: look for your 
 
 ## Game Pass
 
-**CWAN can't install Game Pass mods yet.** Your builds and releases already include the Game Pass edition, so there's nothing to add later; until then, players get your mod through CWAN on Steam only.
+CWAN installs mods on PC Game Pass too, and your builds and releases already include that edition. A clean build doesn't prove that a mod works there, so your mod is listed for Game Pass once somebody has tried its Game Pass zip in the game: see [Getting listed for Game Pass](https://wobbly-cwan.github.io/mod-development/bring-your-mod.html#getting-listed-for-game-pass).
 
 Code that uses only the toolkit builds for both editions unchanged. Some code compiles for Game Pass and then fails there: a game field looked up by name, a patch on an RPC handler, a cast to a game interface. The SDK warns about those on both builds (`CWAN001` to `CWAN006`), and each warning names the fix; the [SDK's README](https://github.com/Wobbly-CWAN/WobblyCWAN.Sdk#analyzer) explains them.
 
