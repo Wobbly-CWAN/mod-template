@@ -14,6 +14,22 @@ permissions:
   contents: read
 
 jobs:
+  # A new mod should start on the latest toolkit: fails when a newer one is on nuget.org than the template names.
+  latest-toolkit:
+    if: github.repository == 'Wobbly-CWAN/mod-template'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          latest=$(curl -fsSL https://api.nuget.org/v3-flatcontainer/wobblycwan.moddingtoolkit/index.json | jq -r '[.versions[] | select(contains("-") | not)] | last')
+          echo "Latest toolkit: $latest"
+          test -n "$latest" && test "$latest" != null
+          for f in ExampleMod/ExampleMod.csproj ExampleModSelfTest/ExampleModSelfTest.csproj; do
+            grep -qF "<ToolkitVersion>$latest</ToolkitVersion>" "$f" || { echo "::error file=$f::Not on toolkit $latest"; bad=1; }
+          done
+          grep -qE "min_version: ${latest//./\\.}\$" ExampleMod.netkan || { echo "::error file=ExampleMod.netkan::min_version isn't $latest"; bad=1; }
+          exit ${bad:-0}
+
   # What a new author does, with the public packages and the oldest .NET SDK the README allows: build, rename, build, pack.
   new-mod:
     if: github.repository == 'Wobbly-CWAN/mod-template'

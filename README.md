@@ -62,7 +62,7 @@ To build only for Steam, add `<Editions>Steam</Editions>` to the csproj.
 
 The project uses [WobblyCWAN.Sdk](https://github.com/Wobbly-CWAN/WobblyCWAN.Sdk), named on the csproj's first line with its version. NuGet fetches it on the first build, along with BepInEx and Unity for each edition. The builds land in `ExampleMod/bin/Release/net472/` (Steam) and `ExampleMod/bin/Release/net6.0/` (Game Pass, where the `IL2CPP` symbol is defined).
 
-`<ToolkitVersion>` is the oldest toolkit the mod needs. It must equal `min_version` in the `.netkan`: CWAN installs by the netkan, BepInEx refuses to load by the plugin, and the release build fails when they differ. Raise it only when you use something newer.
+`<ToolkitVersion>` is the oldest toolkit the mod needs. It must equal `min_version` in the `.netkan`: CWAN installs by the netkan, BepInEx refuses to load by the plugin, and the release build fails when they differ. The template comes with the latest one. CWAN updates the toolkit for your players, so stay on the latest when you make a release.
 
 ### Compile against the game's types
 

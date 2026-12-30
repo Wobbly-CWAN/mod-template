@@ -32,7 +32,7 @@ A build needs the .NET SDK 8 or newer and no game files. A change is ready when 
 These have to match, and a mismatch often builds fine and fails later:
 
 - The name `ExampleMod`: the project folder and file, `AssemblyName`, the namespace, `project` and `mod-id` in `.github/workflows/build.yml`, and `identifier`, `find` and `asset_match` in `ExampleMod.netkan`.
-- `<ToolkitVersion>` in the csproj and `min_version` in the `.netkan`. Raise both only when the code needs a newer toolkit, and never add a maximum.
+- `<ToolkitVersion>` in the csproj and `min_version` in the `.netkan`. Keep both at the latest toolkit, with the same number in both, and never add a maximum.
 - `[ModNetwork]` in `Plugin.cs` and `x_cwan_network` in the `.netkan`.
 
 Don't change `BepInExPluginGuid` after the first release: players' settings files are named after it. Never commit game DLLs or decompiled game code.

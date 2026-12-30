@@ -30,7 +30,7 @@ depends:
   - name: BepInEx
   - name: ModdingToolkit
     # Keep this the same as <ToolkitVersion> in the csproj (CwanPack checks it).
-    min_version: 0.4.9
+    min_version: 0.7.1
 install:
   - find: ExampleMod
     install_to: BepInEx/plugins
