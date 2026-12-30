@@ -11,10 +11,10 @@ ExampleMod is a mod for the game Wobbly Life (Unity 2022.3). It's a BepInEx plug
 | To | Run, from the repo root |
 |---|---|
 | Build both editions | `dotnet build -c Release` |
-| Copy it into a modded game | `dotnet build ExampleMod/ExampleMod.csproj -c Release -t:Deploy -p:Edition=Steam -p:GameDir="<modded copy>"` |
+| Copy it into a modded game | `dotnet build ExampleMod/ExampleMod.csproj -c Release -t:Deploy -p:Edition=Steam -p:GameDir="<modded instance>"` |
 | Make the release zips and check the `.netkan` | `dotnet build ExampleMod/ExampleMod.csproj -c Release -t:CwanPack` |
 
-A build needs the .NET SDK 8 or newer and no game files. A change is ready when `dotnet build -c Release` gives no errors and no `CWAN` warnings. You can't see the game from here: say what the person should do in the game to test it, and which line to look for in `<modded copy>/BepInEx/LogOutput.log`.
+A build needs the .NET SDK 8 or newer and no game files. A change is ready when `dotnet build -c Release` gives no errors and no `CWAN` warnings. You can't see the game from here: say what the person should do in the game to test it, and which line to look for in `<modded instance>/BepInEx/LogOutput.log`.
 
 ## Rules
 
@@ -47,7 +47,7 @@ Reference the assembly in the csproj, then the compiler checks every name:
 </ItemGroup>
 ```
 
-After a build, the Steam edition's assemblies are in `~/.nuget/packages/wobblylife.gamelibs/`. They have the members and no method bodies. To read what a method does, open `<modded copy>/Wobbly Life_Data/Managed/Game.dll` in ILSpy (`dotnet tool install -g ilspycmd`, then `ilspycmd -t <TypeName> <path to Game.dll>`).
+After a build, the Steam edition's assemblies are in `~/.nuget/packages/wobblylife.gamelibs/`. They have the members and no method bodies. To read what a method does, open `<modded instance>/Wobbly Life_Data/Managed/Game.dll` in ILSpy (`dotnet tool install -g ilspycmd`, then `ilspycmd -t <TypeName> <path to Game.dll>`).
 
 ## What to use for what
 

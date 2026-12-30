@@ -40,15 +40,15 @@ Put quotes around a setting with spaces: `"-p:ModAuthor=Jo Smith"`. Commas and s
 
 ## Put it in the game
 
-1. In CWAN, pick the game and click **Make modded copy**. The copy has its own saves and comes with BepInEx and ModdingToolkit; your Steam game stays as it is.
-2. Find the copy's folder: **File > Open game directory** in CWAN.
+1. In CWAN, pick the game and click **Create modded instance**. The instance is a separate copy of the game with its own saves, and it comes with BepInEx and ModdingToolkit. Your Steam game stays as it is.
+2. Find the instance's folder: **File > Open instance folder** in CWAN.
 3. Build and copy the mod into it:
    ```
-   dotnet build ExampleMod/ExampleMod.csproj -c Release -t:Deploy -p:Edition=Steam -p:GameDir="<the copy's folder>"
+   dotnet build ExampleMod/ExampleMod.csproj -c Release -t:Deploy -p:Edition=Steam -p:GameDir="<the instance's folder>"
    ```
 4. Press Play in CWAN and load a world. A line at the left says "Press H to say hello." The switch and the key are under **Mods** in the main menu or the pause menu, on the "All worlds" tab.
 
-If it doesn't, read `BepInEx/LogOutput.log` in the copy's folder: look for your mod's name, and for errors after it. If it says ModdingToolkit is missing or too old, update ModdingToolkit in CWAN. In the game, F6 opens the console and F3 the debug screen.
+If it doesn't, read `BepInEx/LogOutput.log` in the instance's folder: look for your mod's name, and for errors after it. If it says ModdingToolkit is missing or too old, update ModdingToolkit in CWAN. In the game, F6 opens the console and F3 the debug screen.
 
 ## Game Pass
 
