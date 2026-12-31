@@ -5,7 +5,7 @@
     <AssemblyName>ExampleModSelfTest</AssemblyName>
     <Version>0.0.1</Version>
     <BepInExPluginGuid>yourname.examplemodselftest</BepInExPluginGuid>
-    <ToolkitVersion>0.7.1</ToolkitVersion>
+    <ToolkitVersion>0.7.2</ToolkitVersion>
   </PropertyGroup>
 
   <Target Name="NeedKit" BeforeTargets="ResolveAssemblyReferences">
