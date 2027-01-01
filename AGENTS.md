@@ -65,9 +65,12 @@ Everything is in the `ModdingToolkit` namespace, and `this` is the plugin.
 | React to a key | `Input.GetKeyDown(key)` in `Update`, with `!ModNotify.IsTyping` |
 | An entry in the in-game Mods menu (Tab) | `ModMenu.Add(this, "Title", page => page.AddButton("Label", () => { }))` |
 | A window of your own | `ModUI.OpenWindow(this, player, "Title", page => { })` |
+| Show which keys work | `ModHints.Set(this, player, "Title", new[] { new ModHint(KeyCode.G, "Drop") }, false)`, and `ModHints.Clear(this, player)` when they stop working. It only shows them |
 | Know when a world loads or goes | `ModWorld.Loaded`, `ModWorld.Unloading`, `ModWorld.IsFreeRoam`, `ModWorld.Kind` |
 | The players | `Net.LocalPlayers` (this PC), `Net.Players` (everyone); `player.Name`, `player.Position`, `player.IsLocal` |
 | The game's own player object | `player.GameController`, typed `object`; cast it with `ModInterop.As<PlayerController>(...)` and a reference to `Game` |
+| Move a player | On the host: `player.Teleport(this, position, null, landOnFeet: true, done: result => { })`. `position` is where the feet go |
+| Put a player into a vehicle, or swap vehicles | On the host: `player.EnterVehicle(this, vehicle, ModVehicleSeat.Any, result => { })`, `ModVehicles.MovePlayers(this, oldVehicle, newVehicle, result => { })`. Go on with `result.Vehicle`, because the game may replace the one you passed |
 | Something to press F on | `ModInteract.Add(this, "name", gameObject, player => { }, new ModInteractOptions { Prompt = p => "Open" })` |
 | An icon on the map | `ModMap.Add(this, "name", position, ModMap.GameSprite("spriteName"))` |
 | Time of day | `ModTime.TimeOfDay`, `ModTime.IsDay`, `ModTime.DayChanged` |
@@ -76,11 +79,13 @@ Everything is in the `ModdingToolkit` namespace, and `this` is the plugin.
 | Patch a game method | `ModPatches.Group(this, "Name", g => g.Patch(g.Method("TypeName", "MethodName"), postfix: new HarmonyMethod(typeof(Plugin), nameof(After))))` |
 | Listen to a game event | `ModInterop.Hook(this, owner, "eventName", handler)` |
 | Add your own component | `ModInterop.AddComponent<T>(gameObject)`, not `gameObject.AddComponent<T>()` |
+| Use a shader of your own | `ModAssets.LoadShader(this, "MyMod/Name")`, from `shaders.2022.3.bundle` built into the DLL ([how to make it](https://wobbly-cwan.github.io/mod-development/shaders.html)). It can be null |
 | Objects that go away with the world | `ModScope.Begin(this, "name")`, then `scope.Add(gameObject)` and `scope.OnEnd(() => { })` |
 | Run code that may throw | `ModSafe.Run(this, "what", () => { })`; it logs each failure once |
 | A console command (F6) | `ModConsole.Add(this, "name", "help text", call => call.Reply("done"))` |
 | Lines on the debug screen (F3) | `DebugScreen.AddSection(this, "Title", () => new[] { "line" })` |
 | Give or take money | `player.AddMoney(this, 100)`, for this PC's players only (`player.IsLocal`). Giving money switches achievements off for good in that world, so ask the player first |
+| Make a player pay | On the host, if `player.CanTakeMoney`: `player.TakeMoney(this, 50, result => { })` takes all of it or nothing. Only `ModMoneyStatus.Done` means paid. A player on another PC needs ModdingToolkit 0.8.0 or later there |
 | Save now, or back up the world | `ModSaves.SaveNow(this, saved => { })`, `ModSaves.BackupMyWorld(this, "reason")` |
 | A mod that makes progress easier | `Achievements.SwitchOffInThisWorld(this, "reason")` on the host. It's permanent for that world, so ask the player first |
 
