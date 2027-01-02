@@ -67,10 +67,14 @@ Everything is in the `ModdingToolkit` namespace, and `this` is the plugin.
 | A window of your own | `ModUI.OpenWindow(this, player, "Title", page => { })` |
 | Show which keys work | `ModHints.Set(this, player, "Title", new[] { new ModHint(KeyCode.G, "Drop") }, false)`, and `ModHints.Clear(this, player)` when they stop working. It only shows them |
 | Know when a world loads or goes | `ModWorld.Loaded`, `ModWorld.Unloading`, `ModWorld.IsFreeRoam`, `ModWorld.Kind` |
+| Run a game mode | On the host: `var hold = ModGameMode.Begin(this, new ModGameModeOptions { Name = "Race" }, out var whyNot)`, and `hold.Dispose()` ends it. Cheats are off while it runs |
+| Step back while another mod's game mode runs | `StepBackInGameModes("my-feature")` on your per-world file, or ask `ModGameMode.Allows("my-feature")` and listen to `ModGameMode.Changed` |
+| A clock and text at the top of the screen | `ModHud.Show(this, player, new ModHudCard { Text = "Sprint", SecondsLeft = 60 })` and `ModHud.Clear(this, player)`. `ModHud.CanShow(player)` answers `Yes`, `No` or `NotYet` (ask again in a second) for that player's PC. Vanilla players (who play without mods) see nothing |
 | The players | `Net.LocalPlayers` (this PC), `Net.Players` (everyone); `player.Name`, `player.Position`, `player.IsLocal` |
 | The game's own player object | `player.GameController`, typed `object`; cast it with `ModInterop.As<PlayerController>(...)` and a reference to `Game` |
 | Move a player | On the host: `player.Teleport(this, position, null, landOnFeet: true, done: result => { })`. `position` is where the feet go |
 | Put a player into a vehicle, or swap vehicles | On the host: `player.EnterVehicle(this, vehicle, ModVehicleSeat.Any, result => { })`, `ModVehicles.MovePlayers(this, oldVehicle, newVehicle, result => { })`. Go on with `result.Vehicle`, because the game may replace the one you passed |
+| Take everyone to the empty world and back | On the host: `ModEmptyWorld.Go(this)` and `ModEmptyWorld.Leave(this)`, if `ModEmptyWorld.Available`. The returned `ModWorldTrip` says why not. `ModEmptyWorld.OfferStart(this, player => null)` picks where players start there |
 | Something to press F on | `ModInteract.Add(this, "name", gameObject, player => { }, new ModInteractOptions { Prompt = p => "Open" })` |
 | An icon on the map | `ModMap.Add(this, "name", position, ModMap.GameSprite("spriteName"))` |
 | Time of day | `ModTime.TimeOfDay`, `ModTime.IsDay`, `ModTime.DayChanged` |
